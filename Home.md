@@ -217,29 +217,86 @@ messages := database.GetMessages()
 
 ## 🧪 Testing
 
-### Manual Testing with Example DBC
+The application can be tested using a virtual CAN network (vcan) or a real CAN interface. Two approaches are provided: a quick helper script and a manual setup.
+
+### With vcan (quick)
+
+1. Run the helper script to create a vcan interface:
 
 ```bash
-# Test with direct file loading
-./can-debug internal/test/MCB.dbc
-
-# Test file picker functionality
-./can-debug
-# Navigate to: internal/test/MCB.dbc
+./TestVcanSetUp.sh
 ```
 
-### Platform Testing
-
-#### Linux with Virtual CAN
+2. Start the application in one terminal (example):
 
 ```bash
-# Setup virtual CAN interface
+./can-debug vcan0
+```
+
+3. In another terminal verify behaviour:
+
+- To observe frames sent by the program:
+
+```bash
+candump vcan0
+```
+
+- To send a frame to the program (example):
+
+```bash
+cansend vcan0 123#DEADBEEF
+```
+
+Notes:
+
+- Use `internal/test/MCB.dbc` as a sample DBC file for testing.
+- Press `Ctrl+C` to stop `candump`.
+
+### With vcan (manual)
+
+If you prefer to create the virtual CAN interface manually:
+
+```bash
+# create virtual CAN network
+sudo modprobe can
+sudo modprobe can-raw
 sudo modprobe vcan
+sudo apt install can-utils    # optional but useful (cansend, cangen, candump)
 sudo ip link add dev vcan0 type vcan
 sudo ip link set up vcan0
+# verify:
+ip a show vcan0
+```
 
-# Run tool with SocketCAN
-./can-debug internal/test/MCB.dbc
+### With a real CAN interface
+
+Replace `[CanNetworkName]` and `[bitrate]` with your interface name and bitrate:
+
+```bash
+sudo modprobe can
+sudo modprobe can-raw
+sudo modprobe <appropriate_module>
+sudo apt install can-utils    # optional but useful
+sudo ip link set <CanNetworkName> type can bitrate <bitrate>
+sudo ip link set up <CanNetworkName>
+ip a show <CanNetworkName>
+```
+
+After the interface is up, run the program specifying the interface and optionally a DBC file:
+
+```bash
+# use the file picker:
+./can-debug <CanNetworkName>
+
+# or specify DBC directly:
+./can-debug <CanNetworkName> path/to/file.dbc
+```
+
+Common test commands (same as above):
+
+```bash
+candump <interface>
+cansend <interface> 123#DEADBEEF
 ```
 
 ## 🐛 Troubleshooting
